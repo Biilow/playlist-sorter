@@ -75,6 +75,13 @@ const READINGS = {
   aux: (audio) => `${moodName(audio)}, ${transitionText(audio)}`,
 };
 
+// Spotify's Mix adds DJ-style transitions and keeps the order; its Smart Reorder
+// would replace the order with one based on BPM and key alone.
+const mixTip = (view) =>
+  view === 'transitions' || view === 'aux'
+    ? ' For DJ-style transitions, press Mix on it in Spotify, but skip Smart Reorder so this order stays.'
+    : '';
+
 const SORT_NOTE = {
   aux: 'Eases in, builds to a peak, then winds down, with smooth joins and repeat artists spread out. ',
 };
@@ -396,7 +403,8 @@ async function whileBusy(work) {
 function reorder() {
   const playlist = state.playlist;
   const target = state.shown.slice();
-  const sortName = SORT_LABEL[state.view];
+  const view = state.view;
+  const sortName = SORT_LABEL[view];
   return whileBusy(async () => {
     if ((await api.snapshot(playlist.id)) !== playlist.snapshot) {
       await openPlaylist(playlist.id);
@@ -407,7 +415,7 @@ function reorder() {
     await moveSongs(playlist, target);
     await confirmSaved(playlist);
     playlist.undo = before;
-    setStatus(`Reordered “${playlist.name}”${sortName ? ` by ${sortName}` : ''}. If Spotify still shows the old order, close and reopen the Spotify app. Undo is available until you leave this page.`, {
+    setStatus(`Reordered “${playlist.name}”${sortName ? ` by ${sortName}` : ''}.${mixTip(view)} If Spotify still shows the old order, close and reopen the Spotify app. Undo is available until you leave this page.`, {
       label: 'Undo',
       run: undo,
     });
@@ -431,14 +439,15 @@ function saveCopy() {
   const playlist = state.playlist;
   const included = state.shown.filter((track) => track.copyable);
   const left = state.shown.length - included.length;
-  const name = `${playlist.name} (by ${SORT_LABEL[state.view]})`;
+  const view = state.view;
+  const name = `${playlist.name} (by ${SORT_LABEL[view]})`;
   return whileBusy(async () => {
     const copy = await api.createCopy(name, 'Sorted with Playlist Sorter', included.map((track) => track.uri), (added) => {
       setStatus(`Saving new playlist: ${added} of ${included.length} songs`);
     });
     const leftOut = left ? ` ${left} local or unavailable songs could not be copied.` : '';
     const visibility = copy.isPublic ? ' Spotify made it public. To hide it, open it in Spotify and choose Make private.' : '';
-    setStatus(`Saved “${copy.name}” with ${included.length} songs.${leftOut}${visibility}`, copy.url ? { label: 'Open in Spotify', href: copy.url } : undefined);
+    setStatus(`Saved “${copy.name}” with ${included.length} songs.${leftOut}${visibility}${mixTip(view)}`, copy.url ? { label: 'Open in Spotify', href: copy.url } : undefined);
   });
 }
 
