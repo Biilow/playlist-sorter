@@ -108,7 +108,7 @@ button.plain:hover:not(:disabled) {
 #setup {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  min-height: 100vh;
+  min-height: 100svh;
 }
 
 .setup-copy {
@@ -328,7 +328,7 @@ input[type='search']:disabled {
 .bands {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -343,13 +343,13 @@ input[type='search']:disabled {
 .app {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: 100svh;
 }
 
 .side {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   border-right: 2px solid var(--black);
