@@ -28,6 +28,9 @@ function link(a, b, gap) {
   return sameArtist ? SAME_ARTIST_ONE_APART : 0;
 }
 
+// How rough it is for b to play straight after a in an aux set.
+export const joinCost = (a, b) => link(a, b, 1);
+
 // The result depends only on the order of songs, so callers pass them in a
 // fixed order to get a repeatable answer.
 export function listeningOrder(songs) {

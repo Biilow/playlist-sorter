@@ -7,6 +7,15 @@ Use it at <https://biilow.github.io/playlist-sorter/>, or add `?demo` to try a s
 
 If you reorder a playlist and Spotify still shows the old order, close and reopen the Spotify app.
 
+## Adding new songs to a sorted playlist
+
+Songs added since the playlist was last sorted are marked **New**. Tick **Only new songs**, choose a sort and press **Reorder playlist**: everything else stays exactly where it is, and only the new songs move.
+
+- With Best transitions, Aux or Colour journey, each new song goes in the gap between two songs where it joins best. The first and last songs stay put.
+- With the other sorts, each new song goes where that sort would place it.
+
+New songs are found from their date added, which Spotify keeps through every reorder: they're the songs at the end added after everything before them. Songs dragged into the middle of the playlist by hand aren't found.
+
 ## Making a mix
 
 Spotify's API can't turn on Mix or set transitions, and Spotify's developer rules don't let apps blend songs themselves, so the two work together:

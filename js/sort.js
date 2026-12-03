@@ -1,5 +1,6 @@
 import { colourDistance, compareColours } from './colour.js';
-import { listeningOrder } from './listening.js';
+import { fitByJoins, fitBySort } from './fresh.js';
+import { joinCost, listeningOrder } from './listening.js';
 import { camelot, moodIndex, transitionCost } from './music.js';
 import { shortestPath } from './path.js';
 
@@ -104,6 +105,21 @@ export function sortByColourJourney(tracks) {
   const path = shortestPath(groups, (a, b) => colourDistance(a[0].colour, b[0].colour));
   if (path.length > 1 && path[0][0].colour.L < path.at(-1)[0].colour.L) path.reverse();
   return [...path.flat(), ...rest];
+}
+
+// How the sorts that walk from song to song judge one song following another.
+const JOINS = {
+  transitions: { usable: hasAudio, cost: (a, b) => transitionCost(a.audio, b.audio) },
+  aux: { usable: hasAudio, cost: joinCost },
+  journey: { usable: (track) => Boolean(track.colour), cost: (a, b) => colourDistance(a.colour, b.colour) },
+};
+
+const RANKED = { colour: sortByColour, artist: sortByArtist, bpm: sortByBpm, key: sortByKey, mood: sortByMood };
+
+// Keeps the playlist's current order and places only the new songs, the way
+// the chosen sort would.
+export function fitNewSongs(view, order, fresh) {
+  return JOINS[view] ? fitByJoins(order, fresh, JOINS[view]) : fitBySort(order, fresh, RANKED[view](order));
 }
 
 export function applyMove(order, { rangeStart, rangeLength, insertBefore }) {

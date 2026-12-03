@@ -2,10 +2,12 @@ import { createSpotifyApi } from './api.js';
 import { findClientId, finishLogin, getClientId, getRedirectUri, hasSession, logout, startLogin, wasInvited } from './auth.js';
 import { dominantColour } from './colour.js';
 import { createDemoApi } from './demo.js';
+import { newSongs } from './fresh.js';
 import { camelot, keyName, moodName } from './music.js';
 import { matchesSearch } from './search.js';
 import {
   applyMove,
+  fitNewSongs,
   lacksData,
   planMoves,
   sameOrder,
@@ -34,6 +36,8 @@ const state = {
   shown: [], // tracks in the order currently on screen
   view: 'current',
   rows: new Map(), // track -> <li>
+  fresh: new Set(), // songs added since the playlist was last sorted
+  onlyNew: false, // sorts place only the fresh songs and leave the rest alone
   coversReady: false,
   audioReady: false,
   busy: false,
@@ -114,6 +118,7 @@ function updateControls() {
   });
   $('reorder').disabled = !changed || state.busy;
   $('copy').disabled = !p || state.view === 'current' || state.busy;
+  $('only-new').disabled = !state.fresh.size || state.busy;
   $('song-search').disabled = !p;
   document.querySelectorAll('#playlists button').forEach((button) => {
     button.disabled = state.busy;
@@ -181,17 +186,38 @@ function filterPlaylists() {
   $('playlist-count').textContent = items.length && items.every((item) => item.hidden) ? 'No playlists match that search.' : '';
 }
 
+const songCount = (n) => `${n} new ${n === 1 ? 'song' : 'songs'}`;
+
+// Finds the songs added since the last sort and marks their rows. Called
+// whenever the playlist's saved order changes.
+function updateNewSongs() {
+  const run = newSongs(state.playlist.order);
+  state.fresh = new Set(run ?? []);
+  if (!state.fresh.size) state.onlyNew = false;
+  for (const [track, row] of state.rows) row.classList.toggle('is-new', state.fresh.has(track));
+  $('only-new').checked = state.onlyNew;
+  $('new-count').textContent = state.fresh.size ? `(${state.fresh.size})` : '(none)';
+  $('only-new-label').title = run
+    ? state.fresh.size
+      ? `The ${songCount(state.fresh.size)} at the end, added after the playlist was last sorted.`
+      : 'No songs were added after the playlist was last sorted.'
+    : 'This playlist is still in the order its songs were added, so there’s no sorted order to fit new songs into yet.';
+}
+
 function setView(view) {
   state.view = view;
-  showOrder(SORTERS[view](state.playlist.order));
+  const order = state.playlist.order;
+  const onlyNew = state.onlyNew && view !== 'current';
+  showOrder(onlyNew ? fitNewSongs(view, order, state.fresh) : SORTERS[view](order));
   updateControls();
   if (view === 'current') {
-    setStatus('');
+    setStatus(state.onlyNew ? `Choose a sort to fit the ${songCount(state.fresh.size)} into your current order.` : '');
     return;
   }
-  const missing = state.playlist.order.filter(lacksData[view]).length;
+  const missing = (onlyNew ? [...state.fresh] : order).filter(lacksData[view]).length;
   const note = missing ? ` ${missing} ${missing === 1 ? 'song has' : 'songs have'} no data for this sort and ${missing === 1 ? 'sits' : 'sit'} at the end.` : '';
-  setStatus(`${SORT_NOTE[view] ?? ''}Preview only. Your playlist changes when you reorder it or save a new one.${note}`);
+  const intro = onlyNew ? `Keeps your current order and fits in only the ${songCount(state.fresh.size)}. ` : SORT_NOTE[view] ?? '';
+  setStatus(`${intro}Preview only. Your playlist changes when you reorder it or save a new one.${note}`);
 }
 
 // Loading progress must not overwrite what a chosen sort is telling the user.
@@ -316,7 +342,11 @@ async function prepareSorts(playlist, run) {
   const failedCovers = await readCovers(playlist, run);
   const audioLoaded = await readAudio(playlist, run);
   if (run !== state.openRun || !audioLoaded) return;
-  setLoadingStatus(failedCovers ? `${failedCovers} covers could not be read, so their songs will sort last by colour.` : '');
+  const covers = failedCovers ? `${failedCovers} covers could not be read, so their songs will sort last by colour. ` : '';
+  const fresh = state.fresh.size
+    ? `${songCount(state.fresh.size)} added since this playlist was last sorted. Tick Only new songs to fit just those in.`
+    : '';
+  setLoadingStatus(`${covers}${fresh}`.trim());
 }
 
 async function openPlaylist(id) {
@@ -327,6 +357,10 @@ async function openPlaylist(id) {
   state.view = 'current';
   state.shown = [];
   state.rows = new Map();
+  state.fresh = new Set();
+  state.onlyNew = false;
+  $('only-new').checked = false;
+  $('new-count').textContent = '';
   $('tracks').replaceChildren();
   $('song-search').value = '';
   $('song-count').textContent = '';
@@ -356,6 +390,7 @@ async function openPlaylist(id) {
   $('playlist-name').textContent = loaded.name;
   for (const track of loaded.tracks) state.rows.set(track, buildRow(track));
   showOrder(loaded.tracks.slice());
+  updateNewSongs();
   updateControls();
   if (!loaded.tracks.length) {
     setStatus('This playlist has no songs to sort. Add some in Spotify, then open it again.');
@@ -405,6 +440,7 @@ function reorder() {
   const target = state.shown.slice();
   const view = state.view;
   const sortName = SORT_LABEL[view];
+  const fitted = state.onlyNew && view !== 'current' ? `, fitting in only its ${songCount(state.fresh.size)}` : '';
   return whileBusy(async () => {
     if ((await api.snapshot(playlist.id)) !== playlist.snapshot) {
       await openPlaylist(playlist.id);
@@ -415,7 +451,8 @@ function reorder() {
     await moveSongs(playlist, target);
     await confirmSaved(playlist);
     playlist.undo = before;
-    setStatus(`Reordered “${playlist.name}”${sortName ? ` by ${sortName}` : ''}.${mixTip(view)} If Spotify still shows the old order, close and reopen the Spotify app. Undo is available until you leave this page.`, {
+    updateNewSongs();
+    setStatus(`Reordered “${playlist.name}”${sortName ? ` by ${sortName}` : ''}${fitted}.${mixTip(view)} If Spotify still shows the old order, close and reopen the Spotify app. Undo is available until you leave this page.`, {
       label: 'Undo',
       run: undo,
     });
@@ -431,6 +468,7 @@ function undo() {
     playlist.undo = null;
     state.view = 'current';
     showOrder(playlist.order.slice());
+    updateNewSongs();
     setStatus(`Put “${playlist.name}” back in its previous order.`);
   });
 }
@@ -558,6 +596,10 @@ function wireEvents() {
   $('reorder').addEventListener('click', reorder);
   $('copy').addEventListener('click', saveCopy);
   $('song-search').addEventListener('input', filterSongs);
+  $('only-new').addEventListener('change', (event) => {
+    state.onlyNew = event.target.checked;
+    setView(state.view);
+  });
   $('playlist-search').addEventListener('input', filterPlaylists);
   $('logout').addEventListener('click', () => {
     if (isDemo) {

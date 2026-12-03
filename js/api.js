@@ -72,6 +72,7 @@ function toTrack(entry, position) {
     thumb: images.at(-1)?.url ?? null, // smallest size, read for its colour
     colour: null,
     copyable: Boolean(item?.uri) && !entry.is_local,
+    added: Date.parse(entry.added_at) || 0, // reorders keep this, so it shows what came after a sort
   };
 }
 

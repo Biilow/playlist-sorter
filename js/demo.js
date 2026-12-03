@@ -86,7 +86,15 @@ function buildTracks() {
     const j = seed % (i + 1);
     [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
   }
-  return tracks.map((track, position) => ({ ...track, position }));
+  // The sample was added over a year in no particular order, and its last four
+  // songs came after that, so "Only new songs" has something to fit in.
+  const day = 86_400_000;
+  const start = Date.UTC(2025, 0, 1);
+  return tracks.map((track, position) => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    const added = position >= tracks.length - 4 ? start + (400 + position) * day : start + (seed % 365) * day;
+    return { ...track, position, added };
+  });
 }
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

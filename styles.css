@@ -447,6 +447,40 @@ input[type='search']:disabled {
   border-bottom: 2px solid var(--black);
 }
 
+/* Sits beside the sort buttons because it changes what they do. */
+.only-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.only-new input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--black);
+  cursor: inherit;
+}
+
+.only-new:has(input:disabled) {
+  color: #5c5c5c;
+  cursor: default;
+}
+
+.row.is-new .title::before {
+  content: 'New';
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border: 1.5px solid currentColor;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  vertical-align: 2px;
+}
+
 .views,
 .actions {
   display: flex;
