@@ -136,13 +136,8 @@ button.plain:hover:not(:disabled) {
   margin-top: 40px;
 }
 
-.guide-intro,
-.invite-note {
+.guide-intro {
   margin-top: 40px;
-}
-
-.invite-note + .quick-connect {
-  margin-top: 16px;
 }
 
 .invite {

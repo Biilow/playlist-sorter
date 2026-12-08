@@ -24,9 +24,13 @@ Spotify's API can't turn on Mix or set transitions, and Spotify's developer rule
 2. In Spotify (Premium), press **Mix** on that playlist to add DJ-style transitions.
 3. Skip Spotify's **Smart Reorder**. It would replace the order with one based on BPM and key alone, while these sorts also use energy and mood.
 
+## One-click sign-in
+
+Once you're signed in, the address bar shows the page with your app in the link (`?app=…`). Bookmark it, and it opens the one-click **Connect Spotify** button in any browser, even one that has never connected here.
+
 ## Invite friends
 
-Add a friend's Spotify email under User Management in your Spotify app, then send them the link from **Invite a friend** in the sidebar. They connect with one click and don't need their own app. Spotify allows 5 people per app in Development Mode. The link contains your Client ID, which is a public identifier and not a secret.
+Add a friend's Spotify email under User Management in your Spotify app, then send them the same link, from **Invite a friend** in the sidebar. They connect with one click and don't need their own app. Spotify allows 5 people per app in Development Mode. The link contains your Client ID, which is a public identifier and not a secret.
 
 ## Privacy
 

@@ -1,5 +1,5 @@
 import { createSpotifyApi } from './api.js';
-import { findClientId, finishLogin, getClientId, getRedirectUri, hasSession, logout, startLogin, wasInvited } from './auth.js';
+import { findClientId, finishLogin, getClientId, getRedirectUri, hasSession, logout, startLogin } from './auth.js';
 import { dominantColour } from './colour.js';
 import { createDemoApi } from './demo.js';
 import { newSongs } from './fresh.js';
@@ -493,9 +493,13 @@ async function showApp() {
   $('setup').hidden = true;
   $('app').hidden = false;
   $('account').textContent = state.me.display_name || state.me.id;
-  const canInvite = !isDemo && !wasInvited();
-  $('invite').hidden = !canInvite;
-  if (canInvite) $('invite-users').href = `https://developer.spotify.com/dashboard/${getClientId()}/users`;
+  $('invite').hidden = isDemo;
+  if (!isDemo) {
+    $('invite-users').href = `https://developer.spotify.com/dashboard/${getClientId()}/users`;
+    // Keeps the app in the address, so a bookmark or the browser's history opens
+    // the one-click sign-in in any browser, even one that never connected here.
+    history.replaceState(null, '', appLink());
+  }
 
   const playlists = await api.playlists(state.me.id);
   const list = $('playlists');
@@ -572,19 +576,20 @@ function playBands() {
   }, 700);
 }
 
-const invitedClientId = () => findClientId(new URLSearchParams(location.search).get('app') ?? '');
+// The page's address with the Spotify app in it: what friends are sent, and
+// what the address bar shows once someone is signed in.
+const appLink = () => `${getRedirectUri()}?app=${getClientId()}`;
+const linkedClientId = () => findClientId(new URLSearchParams(location.search).get('app') ?? '');
 
 function showSetup(message) {
   $('app').hidden = true;
   $('setup').hidden = false;
   $('redirect-uri').textContent = getRedirectUri();
-  const invited = invitedClientId();
-  const appId = invited ?? getClientId();
+  const appId = linkedClientId() ?? getClientId();
   $('client-id').value = appId;
-  // Someone invited, or who has done this before, only needs the one button.
+  // Anyone with an app link, or who has connected in this browser, only needs the one button.
   $('guide').hidden = Boolean(appId);
   $('quick-connect').hidden = !appId;
-  $('invite-note').hidden = !invited;
   $('setup-error').textContent = message || '';
   if (!$('bands').children.length) playBands();
 }
@@ -616,10 +621,10 @@ function wireEvents() {
     });
   });
   $('quick-button').addEventListener('click', () => {
-    startLogin(findClientId($('client-id').value), Boolean(invitedClientId()));
+    startLogin(findClientId($('client-id').value));
   });
   $('copy-invite').addEventListener('click', async () => {
-    await navigator.clipboard.writeText(`${getRedirectUri()}?app=${getClientId()}`);
+    await navigator.clipboard.writeText(appLink());
     $('copy-invite').textContent = 'Copied';
   });
   $('change-app').addEventListener('click', () => {
